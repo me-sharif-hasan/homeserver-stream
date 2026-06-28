@@ -764,6 +764,185 @@ body {
   margin-bottom: 4px;
 }
 
+/* ── Tabs ──────────────────────────────────────────────── */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  padding: 10px 24px 0;
+  max-width: 1440px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px 10px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ── TV Search ─────────────────────────────────────────── */
+.tv-search-wrap { display: flex; flex-direction: column; gap: 20px; }
+
+.tv-search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 540px;
+}
+
+.tv-search-hint {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  padding: 48px 0;
+}
+
+.tv-section-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.tv-show-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.tv-show-card {
+  cursor: pointer;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-card);
+  transition: transform .2s ease, box-shadow .2s ease;
+  outline: none;
+}
+.tv-show-card:hover,
+.tv-show-card:focus-visible {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(0,0,0,.7);
+}
+.tv-show-card:hover .card-overlay { background: rgba(0,0,0,.45); }
+.tv-show-card:hover .card-play-btn { transform: scale(1); }
+.tv-show-card:hover .tv-poster { transform: scale(1.06); }
+
+.tv-poster-wrap {
+  position: relative;
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  background: var(--bg-input);
+}
+
+.tv-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .3s ease;
+}
+
+.tv-poster-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  color: var(--text-faint);
+}
+
+/* ── Show Modal episodes ───────────────────────────────── */
+.show-modal { max-height: 90vh; overflow-y: auto; }
+
+.season-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.season-tab {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.season-tab:hover { color: var(--text); border-color: var(--text-muted); }
+.season-tab.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #ff6b7a;
+}
+
+.episode-list { max-height: 320px; overflow-y: auto; scrollbar-width: thin; }
+
+.ep-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 32px;
+}
+
+/* ── Magnet Play ───────────────────────────────────────── */
+.magnet-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.magnet-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px;
+  max-width: 560px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.magnet-icon { font-size: 48px; }
+.magnet-title { font-size: 22px; font-weight: 700; }
+.magnet-sub { font-size: 14px; color: var(--text-muted); }
+
+.magnet-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 13px;
+  font-family: monospace;
+  padding: 12px;
+  resize: none;
+  outline: none;
+  transition: border-color .2s;
+  margin-top: 8px;
+}
+.magnet-input:focus { border-color: var(--accent); }
+
+.magnet-error { font-size: 13px; color: var(--accent); }
+.magnet-btn { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
+
 /* ── Watch Page ────────────────────────────────────────── */
 .watch-page {
   min-height: 100vh;

@@ -47,7 +47,10 @@ export default function WatchPage() {
   const { state } = useLocation()
   const navigate = useNavigate()
 
-  const [movie, setMovie] = useState(state?.movie || null)
+  const [movie, setMovie] = useState(
+    state?.media?.type === 'movie' ? state.media : (state?.movie || null)
+  )
+  const tvMedia = state?.media?.type === 'tv' ? state.media : null
   const { status, progress, peers, downloadSpeed, hlsUrl, error } = useStreamStatus(streamId)
 
   const videoRef = useRef(null)
@@ -55,15 +58,12 @@ export default function WatchPage() {
 
   // Fetch full movie details (includes mpa_rating) if we have the id
   useEffect(() => {
-    const id = state?.movie?.id
+    const id = state?.movie?.id || (state?.media?.type === 'movie' ? state.media.id : null)
     if (!id) return
     getMovie(id)
-      .then(data => {
-        const detail = data?.data?.movie
-        if (detail) setMovie(detail)
-      })
+      .then(data => { const d = data?.data?.movie; if (d) setMovie(d) })
       .catch(() => {})
-  }, [state?.movie?.id])
+  }, [state?.movie?.id, state?.media?.id])
 
   useEffect(() => {
     if (!hlsUrl || !videoRef.current) return
@@ -100,11 +100,15 @@ export default function WatchPage() {
         <button className="watch-back" onClick={() => navigate('/')}>
           ← Back
         </button>
-        {movie && (
+        {(movie || tvMedia) && (
           <div className="watch-header-info">
-            <span className="watch-header-title">{movie.title}</span>
-            <span className="watch-header-year">{movie.year}</span>
-            {movie.rating > 0 && (
+            <span className="watch-header-title">
+              {tvMedia
+                ? `${tvMedia.show} — S${tvMedia.season?.toString().padStart(2,'0')}E${tvMedia.episode?.toString().padStart(2,'0')}`
+                : movie?.title}
+            </span>
+            {movie?.year && <span className="watch-header-year">{movie.year}</span>}
+            {movie?.rating > 0 && (
               <span className="watch-header-rating">★ {movie.rating.toFixed(1)}</span>
             )}
           </div>
@@ -163,6 +167,21 @@ export default function WatchPage() {
           playsInline
         />
       </div>
+
+      {/* TV episode info panel */}
+      {tvMedia && (
+        <div className="watch-info-section">
+          <div className="watch-desc-col">
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>{tvMedia.show}</h2>
+            <p className="watch-description" style={{ marginBottom: 0 }}>{tvMedia.title}</p>
+          </div>
+          {tvMedia.image && (
+            <div className="watch-guide-col" style={{ padding: 0, overflow: 'hidden', border: 'none' }}>
+              <img src={tvMedia.image} alt={tvMedia.show} style={{ width: '100%', borderRadius: 10 }} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Movie info + parents guide */}
       {movie && (

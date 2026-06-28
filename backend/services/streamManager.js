@@ -1,6 +1,6 @@
 import WebTorrent from 'webtorrent'
 import { spawn } from 'child_process'
-import { mkdirSync, existsSync, readFileSync, rmSync, createReadStream } from 'fs'
+import { mkdirSync, existsSync, readFileSync, rmSync, readdirSync, createReadStream } from 'fs'
 import { join } from 'path'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -23,12 +23,18 @@ function extractInfoHash(magnetUrl) {
 
 const STREAMS_BASE = '/tmp/streams'
 // How long to keep a stream alive after the last viewer disconnects
-const IDLE_TTL_MS = 5 * 60 * 1000   // 5 minutes
+const IDLE_TTL_MS = 30 * 1000   // 30 seconds
 
 // Wipe leftover files from a previous run (crash or restart loses in-memory state,
 // so the normal destroy() path never fires for those streams).
-try { rmSync(STREAMS_BASE, { recursive: true, force: true }) } catch {}
+// Delete contents rather than the directory itself — rmSync on a Docker volume
+// mount point can't remove the dir but does clean the files.
 mkdirSync(STREAMS_BASE, { recursive: true })
+try {
+  for (const entry of readdirSync(STREAMS_BASE)) {
+    rmSync(join(STREAMS_BASE, entry), { recursive: true, force: true })
+  }
+} catch {}
 
 class StreamManager {
   constructor() {
@@ -149,8 +155,8 @@ class StreamManager {
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
       '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
       '-hls_time', '4',
-      '-hls_list_size', '20',
-      '-hls_flags', 'delete_segments+independent_segments',
+      '-hls_list_size', '0',
+      '-hls_flags', 'independent_segments',
       '-hls_segment_type', 'mpegts',
       '-hls_segment_filename', 'seg_%05d.ts',
       '-f', 'hls',

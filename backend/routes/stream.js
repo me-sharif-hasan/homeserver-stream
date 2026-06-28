@@ -79,9 +79,12 @@ router.get('/:streamId/hls/:filename', (req, res) => {
   streamManager.serveHLS(req.params.streamId, req.params.filename, res)
 })
 
-// Cleanup a stream
+// Cleanup a stream — skips destroy if other viewers are still subscribed (dedup case)
 router.delete('/:streamId', (req, res) => {
-  streamManager.destroy(req.params.streamId)
+  const stream = streamManager.get(req.params.streamId)
+  if (stream && stream.subscribers.size === 0) {
+    streamManager.destroy(req.params.streamId)
+  }
   res.json({ ok: true })
 })
 

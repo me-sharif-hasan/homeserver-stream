@@ -44,3 +44,21 @@ export async function startStream(magnetUrl) {
 export function stopStream(streamId) {
   return fetch(`${BASE}/stream/${streamId}`, { method: 'DELETE' })
 }
+
+export async function getTrendingShows() {
+  const res = await fetch(`${BASE}/tv/trending`)
+  if (!res.ok) throw new Error('Failed to fetch trending shows')
+  return res.json()
+}
+
+export async function searchShows(q) {
+  const res = await fetch(`${BASE}/tv/search?q=${encodeURIComponent(q)}`)
+  if (!res.ok) throw new Error('Failed to search shows')
+  return res.json()
+}
+
+export async function getEpisodes(imdb) {
+  const res = await fetch(`${BASE}/tv/episodes?imdb=${encodeURIComponent(imdb)}`)
+  if (!res.ok) throw new Error('Failed to fetch episodes')
+  return res.json()
+}

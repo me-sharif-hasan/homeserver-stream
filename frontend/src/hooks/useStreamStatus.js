@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { stopStream } from '../services/api'
 
 export function useStreamStatus(streamId) {
   const [status, setStatus] = useState('connecting')
@@ -31,7 +32,12 @@ export function useStreamStatus(streamId) {
       es.close()
     }
 
-    return () => es.close()
+    return () => {
+      es.close()
+      // Tell the backend we're done — it will destroy immediately if nobody else is watching,
+      // or skip destroy if another viewer is still on the same stream.
+      stopStream(streamId)
+    }
   }, [streamId])
 
   return { status, progress, peers, downloadSpeed, hlsUrl, message, error }

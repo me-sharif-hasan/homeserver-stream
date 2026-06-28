@@ -4,25 +4,35 @@ import MovieGrid from '../components/MovieGrid'
 import MovieModal from '../components/MovieModal'
 import SearchBar from '../components/SearchBar'
 import FilterBar from '../components/FilterBar'
+import TVSearch from '../components/TVSearch'
+import MagnetPlay from '../components/MagnetPlay'
 import { startStream } from '../services/api'
+
+const TABS = [
+  { id: 'movies', label: '🎬 Movies' },
+  { id: 'tv',     label: '📺 TV Series' },
+  { id: 'magnet', label: '🧲 Magnet' },
+]
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-  const [genre, setGenre] = useState('all')
-  const [sortBy, setSortBy] = useState('download_count')
+  const [tab, setTab]           = useState('movies')
+  const [query, setQuery]       = useState('')
+  const [genre, setGenre]       = useState('all')
+  const [sortBy, setSortBy]     = useState('download_count')
   const [minimumRating, setMinimumRating] = useState(0)
   const [selectedMovie, setSelectedMovie] = useState(null)
 
-  const handlePlay = useCallback(async (magnetUrl) => {
-    try {
-      const { streamId } = await startStream(magnetUrl)
-      setSelectedMovie(null)
-      navigate(`/watch/${streamId}`, { state: { movie: selectedMovie } })
-    } catch (err) {
-      console.error('Failed to start stream:', err)
-    }
-  }, [navigate, selectedMovie])
+  const handlePlay = useCallback(async (magnetUrl, media) => {
+    const { streamId } = await startStream(magnetUrl)
+    setSelectedMovie(null)
+    navigate(`/watch/${streamId}`, { state: { media } })
+  }, [navigate])
+
+  // Movie play passes the movie object as media
+  const handleMoviePlay = useCallback(async (magnetUrl) => {
+    return handlePlay(magnetUrl, { type: 'movie', ...selectedMovie })
+  }, [handlePlay, selectedMovie])
 
   return (
     <div className="app">
@@ -32,35 +42,62 @@ export default function HomePage() {
             <span className="logo-mark">🍿</span>
             <span className="logo-name">PopcornWeb</span>
           </a>
-          <SearchBar value={query} onChange={setQuery} />
+          {tab === 'movies' && <SearchBar value={query} onChange={setQuery} />}
         </div>
       </header>
 
-      <FilterBar
-        genre={genre}
-        sortBy={sortBy}
-        minimumRating={minimumRating}
-        onGenreChange={setGenre}
-        onSortChange={setSortBy}
-        onRatingChange={setMinimumRating}
-      />
+      {/* Tab bar */}
+      <div className="tab-bar">
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            className={`tab-btn ${tab === t.id ? 'active' : ''}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-      <main className="main">
-        <MovieGrid
-          query={query}
-          genre={genre}
-          sortBy={sortBy}
-          minimumRating={minimumRating}
-          onSelectMovie={setSelectedMovie}
-        />
-      </main>
+      {tab === 'movies' && (
+        <>
+          <FilterBar
+            genre={genre}
+            sortBy={sortBy}
+            minimumRating={minimumRating}
+            onGenreChange={setGenre}
+            onSortChange={setSortBy}
+            onRatingChange={setMinimumRating}
+          />
+          <main className="main">
+            <MovieGrid
+              query={query}
+              genre={genre}
+              sortBy={sortBy}
+              minimumRating={minimumRating}
+              onSelectMovie={setSelectedMovie}
+            />
+          </main>
+          {selectedMovie && (
+            <MovieModal
+              movie={selectedMovie}
+              onClose={() => setSelectedMovie(null)}
+              onPlay={handleMoviePlay}
+            />
+          )}
+        </>
+      )}
 
-      {selectedMovie && (
-        <MovieModal
-          movie={selectedMovie}
-          onClose={() => setSelectedMovie(null)}
-          onPlay={handlePlay}
-        />
+      {tab === 'tv' && (
+        <main className="main">
+          <TVSearch onPlay={handlePlay} />
+        </main>
+      )}
+
+      {tab === 'magnet' && (
+        <main className="main">
+          <MagnetPlay onPlay={handlePlay} />
+        </main>
       )}
     </div>
   )
