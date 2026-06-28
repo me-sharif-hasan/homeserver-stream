@@ -1198,5 +1198,142 @@ body {
   line-height: 1.5;
 }
 
+/* ── TV Episode Panel (Watch Page) ─────────────────────── */
+.watch-ep-panel {
+  max-width: 960px;
+  margin: 0 auto 40px;
+  padding: 0 24px;
+}
+
+.watch-ep-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.watch-ep-show-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.watch-ep-poster {
+  width: 48px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.watch-ep-show-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.watch-ep-current-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.watch-season-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.watch-season-tab {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.watch-season-tab:hover { border-color: var(--accent); color: var(--text); }
+.watch-season-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.watch-ep-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.watch-ep-loading {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.watch-ep-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .12s;
+}
+
+.watch-ep-row:last-child { border-bottom: none; }
+
+.watch-ep-row:hover:not(:disabled):not(.active) { background: var(--bg-card-hover); }
+
+.watch-ep-row.active {
+  background: var(--accent-dim);
+  border-left: 3px solid var(--accent);
+  cursor: default;
+}
+
+.watch-ep-row:disabled { opacity: .6; cursor: wait; }
+
+.ep-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  width: 34px;
+  flex-shrink: 0;
+}
+
+.watch-ep-row.active .ep-num { color: var(--accent); }
+
+.ep-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ep-seeds {
+  font-size: 11px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.ep-seeds.has-seeds { color: #22c55e; }
+
+.ep-switching {
+  font-size: 11px;
+  color: var(--accent);
+  animation: pulse 1s infinite;
+}
+
 /* ── Utility ───────────────────────────────────────────── */
 .text-muted { color: var(--text-muted); font-size: 13px; }

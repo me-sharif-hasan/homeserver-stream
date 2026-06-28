@@ -72,6 +72,7 @@ export default function ShowModal({ show, onClose, onPlay }) {
       season: ep.season,
       episode: ep.episode,
       image: show.image,
+      imdb: show.imdb,
     })
     setStarting(null)
   }

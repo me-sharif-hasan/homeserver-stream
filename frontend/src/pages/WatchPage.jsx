@@ -1,8 +1,15 @@
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import Hls from 'hls.js'
 import { useStreamStatus } from '../hooks/useStreamStatus'
-import { getMovie } from '../services/api'
+import { getMovie, getEpisodes, startStream } from '../services/api'
+
+function qualityFrom(title) {
+  if (/2160p/i.test(title)) return { label: '4K',    cls: 'badge-4k' }
+  if (/1080p/i.test(title)) return { label: '1080p', cls: 'badge-hd' }
+  if (/720p/i.test(title))  return { label: '720p',  cls: 'badge-hd' }
+  return { label: 'SD', cls: 'badge-sd' }
+}
 
 function formatSpeed(bps) {
   if (!bps) return ''
@@ -53,6 +60,12 @@ export default function WatchPage() {
   const tvMedia = state?.media?.type === 'tv' ? state.media : null
   const { status, progress, peers, downloadSpeed, hlsUrl, error } = useStreamStatus(streamId)
 
+  // TV episode list
+  const [tvEpisodes, setTvEpisodes]       = useState([])
+  const [tvActiveSeason, setTvActiveSeason] = useState(null)
+  const [tvEpsLoading, setTvEpsLoading]   = useState(false)
+  const [switchingEp, setSwitchingEp]     = useState(null)
+
   const videoRef = useRef(null)
   const hlsRef = useRef(null)
 
@@ -64,6 +77,61 @@ export default function WatchPage() {
       .then(data => { const d = data?.data?.movie; if (d) setMovie(d) })
       .catch(() => {})
   }, [state?.movie?.id, state?.media?.id])
+
+  useEffect(() => {
+    if (!tvMedia?.imdb) return
+    setTvEpsLoading(true)
+    getEpisodes(tvMedia.imdb)
+      .then(data => {
+        setTvEpisodes(data)
+        const seasons = [...new Set(data.map(e => parseInt(e.season) || 0))].sort((a, b) => b - a)
+        setTvActiveSeason(s => s ?? (seasons[0] ?? null))
+      })
+      .catch(() => {})
+      .finally(() => setTvEpsLoading(false))
+  }, [tvMedia?.imdb])
+
+  const tvSeasonMap = useMemo(() => {
+    const map = {}
+    for (const ep of tvEpisodes) {
+      const s = parseInt(ep.season) || 0
+      if (!map[s]) map[s] = []
+      map[s].push(ep)
+    }
+    for (const s of Object.keys(map)) {
+      map[s].sort((a, b) => {
+        const ea = parseInt(a.episode) || 0
+        const eb = parseInt(b.episode) || 0
+        return ea !== eb ? ea - eb : b.seeds - a.seeds
+      })
+    }
+    return map
+  }, [tvEpisodes])
+
+  const tvSeasonList = Object.keys(tvSeasonMap).map(Number).sort((a, b) => b - a)
+
+  const handleEpisodePlay = async (ep) => {
+    setSwitchingEp(ep.id)
+    try {
+      const { streamId: newId } = await startStream(ep.magnet_url)
+      navigate(`/watch/${newId}`, {
+        replace: true,
+        state: {
+          media: {
+            type: 'tv',
+            title: ep.title,
+            show: tvMedia.show,
+            season: ep.season,
+            episode: ep.episode,
+            image: tvMedia.image,
+            imdb: tvMedia.imdb,
+          },
+        },
+      })
+    } catch {
+      setSwitchingEp(null)
+    }
+  }
 
   useEffect(() => {
     if (!hlsUrl || !videoRef.current) return
@@ -168,18 +236,61 @@ export default function WatchPage() {
         />
       </div>
 
-      {/* TV episode info panel */}
+      {/* TV episode panel */}
       {tvMedia && (
-        <div className="watch-info-section">
-          <div className="watch-desc-col">
-            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>{tvMedia.show}</h2>
-            <p className="watch-description" style={{ marginBottom: 0 }}>{tvMedia.title}</p>
-          </div>
-          {tvMedia.image && (
-            <div className="watch-guide-col" style={{ padding: 0, overflow: 'hidden', border: 'none' }}>
-              <img src={tvMedia.image} alt={tvMedia.show} style={{ width: '100%', borderRadius: 10 }} />
+        <div className="watch-ep-panel">
+          <div className="watch-ep-header">
+            <div className="watch-ep-show-info">
+              {tvMedia.image && <img src={tvMedia.image} alt={tvMedia.show} className="watch-ep-poster" />}
+              <div>
+                <div className="watch-ep-show-name">{tvMedia.show}</div>
+                <div className="watch-ep-current-label">
+                  Now playing: S{tvMedia.season?.toString().padStart(2,'0')}E{tvMedia.episode?.toString().padStart(2,'0')}
+                </div>
+              </div>
             </div>
-          )}
+
+            {tvSeasonList.length > 1 && (
+              <div className="watch-season-tabs">
+                {tvSeasonList.map(s => (
+                  <button
+                    key={s}
+                    className={`watch-season-tab${tvActiveSeason === s ? ' active' : ''}`}
+                    onClick={() => setTvActiveSeason(s)}
+                  >
+                    S{s.toString().padStart(2,'0')}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="watch-ep-list">
+            {tvEpsLoading && <div className="watch-ep-loading">Loading episodes...</div>}
+            {!tvEpsLoading && (tvSeasonMap[tvActiveSeason] || []).map(ep => {
+              const epNum   = parseInt(ep.episode) || 0
+              const isCurrent = parseInt(ep.season) === parseInt(tvMedia.season) &&
+                                epNum === parseInt(tvMedia.episode)
+              const quality = qualityFrom(ep.title)
+              const isSwitching = switchingEp === ep.id
+              return (
+                <button
+                  key={ep.id}
+                  className={`watch-ep-row${isCurrent ? ' active' : ''}`}
+                  onClick={() => !isCurrent && handleEpisodePlay(ep)}
+                  disabled={isSwitching}
+                >
+                  <span className="ep-num">E{epNum.toString().padStart(2,'0')}</span>
+                  <span className="ep-title">{ep.title}</span>
+                  <span className={`quality-badge ${quality.cls}`}>{quality.label}</span>
+                  <span className={`ep-seeds${ep.seeds > 5 ? ' has-seeds' : ''}`}>
+                    {ep.seeds > 5 ? '●' : '○'} {ep.seeds}
+                  </span>
+                  {isSwitching && <span className="ep-switching">▶</span>}
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
 
