@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    network_mode: host
+    volumes:
+      - streams:/tmp/streams
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - '3000:80'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    depends_on:
+      - backend
+
+volumes:
+  streams:
